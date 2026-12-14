@@ -743,11 +743,18 @@ label span,
   padding: 14px 18px;
 }
 
+/* The title takes the room the buttons leave, so they stay on one line. */
 .brand-lockup {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
   min-width: 0;
   gap: 14px;
+}
+
+.brand-lockup > div {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
 .topbar .brand-mark {
@@ -766,7 +773,8 @@ label span,
 }
 
 .title-input {
-  width: min(52vw, 560px);
+  width: 100%;
+  max-width: 560px;
   min-width: 180px;
   padding: 0;
   border: 0;
@@ -785,6 +793,7 @@ label span,
 
 .top-actions {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
@@ -1439,6 +1448,26 @@ body:not([data-view="ready"]) .share-panel {
   }
 }
 
+/* Below this width the title and the buttons don't fit side by side: stack them. */
+@media (max-width: 1024px) {
+  .topbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .title-input {
+    max-width: none;
+  }
+
+  .top-actions {
+    justify-content: stretch;
+  }
+
+  .top-actions .button {
+    flex: 1 1 0;
+  }
+}
+
 @media (max-width: 960px) {
   .landing {
     grid-template-columns: 1fr;
@@ -1459,22 +1488,8 @@ body:not([data-view="ready"]) .share-panel {
     padding-top: 14px;
   }
 
-  .topbar {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
   .title-input {
-    width: 100%;
     font-size: 1.4rem;
-  }
-
-  .top-actions {
-    justify-content: stretch;
-  }
-
-  .top-actions .button {
-    flex: 1 1 0;
   }
 
   .identity-panel {
