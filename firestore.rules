@@ -1,0 +1,48 @@
+rules_version = '2';
+
+// Anyone with a plan's link can read it, join it and mark days: there are no
+// accounts. Plans cannot be listed, so a plan is only reachable through its link,
+// and every write is checked for shape and size. Nothing can be deleted from the
+// client.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isDateKey(value) {
+      return value is string && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isPlan(data) {
+      return data.keys().hasOnly(['title', 'startDate', 'endDate', 'tripLength', 'createdAt', 'updatedAt'])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 60
+        && isDateKey(data.startDate) && isDateKey(data.endDate)
+        && data.startDate <= data.endDate
+        && data.tripLength is int && data.tripLength >= 1 && data.tripLength <= 31;
+    }
+
+    function isPerson(data) {
+      return data.keys().hasOnly(['name', 'days', 'createdAt', 'updatedAt'])
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 40
+        && data.days is map && data.days.size() <= 400
+        && data.days.values().hasOnly(['yes', 'no']);
+    }
+
+    match /plans/{planId} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if isPlan(request.resource.data);
+      allow update: if isPlan(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if false;
+
+      match /people/{personId} {
+        allow read: if true;
+        allow create: if isPerson(request.resource.data)
+          && existsAfter(/databases/$(database)/documents/plans/$(planId));
+        allow update: if isPerson(request.resource.data)
+          && request.resource.data.name == resource.data.name
+          && request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if false;
+      }
+    }
+  }
+}

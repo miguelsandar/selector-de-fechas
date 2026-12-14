@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Selector de fechas</title>
+    <meta
+      name="description"
+      content="Encuentra las fechas en las que puede todo el grupo: cada uno marca sus días y la app propone los mejores tramos."
+    />
+    <meta name="theme-color" content="#bfe0ff" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Grotesk:wght@400..700&display=swap"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <svg aria-hidden="true" class="icon-sprite">
+      <symbol id="icon-share" viewBox="0 0 24 24">
+        <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7" />
+        <path d="M16 6l-4-4-4 4" />
+        <path d="M12 2v14" />
+      </symbol>
+      <symbol id="icon-download" viewBox="0 0 24 24">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <path d="M7 10l5 5 5-5" />
+        <path d="M12 15V3" />
+      </symbol>
+      <symbol id="icon-copy" viewBox="0 0 24 24">
+        <rect x="9" y="9" width="13" height="13" rx="2" />
+        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+      </symbol>
+      <symbol id="icon-calendar" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="18" rx="2" />
+        <path d="M16 2v4" />
+        <path d="M8 2v4" />
+        <path d="M3 10h18" />
+      </symbol>
+      <symbol id="icon-plus" viewBox="0 0 24 24">
+        <path d="M12 5v14" />
+        <path d="M5 12h14" />
+      </symbol>
+      <symbol id="icon-check" viewBox="0 0 24 24">
+        <path d="M20 6L9 17l-5-5" />
+      </symbol>
+      <symbol id="icon-x" viewBox="0 0 24 24">
+        <path d="M18 6L6 18" />
+        <path d="M6 6l12 12" />
+      </symbol>
+      <symbol id="icon-spark" viewBox="0 0 24 24">
+        <path d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8L12 3z" />
+        <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" />
+      </symbol>
+      <symbol id="icon-arrow" viewBox="0 0 24 24">
+        <path d="M5 12h14" />
+        <path d="M13 6l6 6-6 6" />
+      </symbol>
+    </svg>
+
+    <main class="app-shell">
+      <p id="notice" class="notice" role="status" hidden></p>
+
+      <section id="landing" class="landing" aria-labelledby="landing-title" hidden>
+        <div class="landing-hero">
+          <div class="landing-top">
+            <span class="brand-chip">
+              <span class="brand-mark" aria-hidden="true">
+                <svg class="icon"><use href="#icon-calendar"></use></svg>
+              </span>
+              Selector de fechas
+            </span>
+            <button class="button lang-toggle" type="button" data-i18n="lang.other" data-i18n-title="lang.switch" data-i18n-label="lang.switch">EN</button>
+          </div>
+          <h1 id="landing-title" data-i18n="landing.title">¿Cuándo nos vamos?</h1>
+          <p class="landing-lead" data-i18n="landing.lead"></p>
+          <ol class="steps">
+            <li><strong data-i18n="landing.step1.title">Crea</strong><span data-i18n="landing.step1.text"></span></li>
+            <li><strong data-i18n="landing.step2.title">Comparte</strong><span data-i18n="landing.step2.text"></span></li>
+            <li><strong data-i18n="landing.step3.title">Decidid</strong><span data-i18n="landing.step3.text"></span></li>
+          </ol>
+          <a class="button" href="?plan=demo" data-i18n="landing.demo">Ver una demo</a>
+        </div>
+
+        <form id="create-form" class="create-form" autocomplete="off">
+          <h2 data-i18n="create.heading">Nuevo plan</h2>
+          <label class="field-wide">
+            <span data-i18n="create.title">Nombre del plan</span>
+            <input id="create-title" maxlength="60" data-i18n-placeholder="create.titlePlaceholder" required />
+          </label>
+          <label>
+            <span data-i18n="create.from">Desde</span>
+            <input id="create-start" type="date" required />
+          </label>
+          <label>
+            <span data-i18n="create.to">Hasta</span>
+            <input id="create-end" type="date" required />
+          </label>
+          <label>
+            <span data-i18n="create.length">Días de viaje</span>
+            <input id="create-length" type="number" min="1" max="31" required />
+          </label>
+
+          <fieldset class="people-field field-wide">
+            <legend data-i18n="create.people">Quién viene</legend>
+            <label>
+              <span data-i18n="create.me">Tu nombre</span>
+              <input id="create-me" maxlength="40" required />
+            </label>
+            <div class="people-rows-block">
+              <span class="field-label" data-i18n="create.others">El resto del grupo</span>
+              <div id="create-others" class="people-rows"></div>
+              <button id="add-person-row" class="text-button" type="button">
+                <svg class="icon"><use href="#icon-plus"></use></svg>
+                <span data-i18n="create.addPerson">Añadir persona</span>
+              </button>
+            </div>
+            <p class="field-hint" data-i18n="create.hint"></p>
+          </fieldset>
+
+          <button id="create-submit" class="button accent field-wide" type="submit">
+            <span data-i18n="create.submit">Crear plan</span>
+            <svg class="icon"><use href="#icon-arrow"></use></svg>
+          </button>
+        </form>
+
+        <section id="recent-plans" class="recent-plans" hidden>
+          <h2 data-i18n="recent.heading">Tus planes</h2>
+          <ul id="recent-list"></ul>
+        </section>
+      </section>
+
+      <header id="topbar" class="topbar" hidden>
+        <div class="brand-lockup">
+          <a class="brand-mark" href="./" aria-hidden="true" tabindex="-1">
+            <svg class="icon"><use href="#icon-calendar"></use></svg>
+          </a>
+          <div>
+            <p class="eyebrow">Selector de fechas</p>
+            <input id="trip-title" class="title-input" maxlength="60" data-i18n-label="plan.titleLabel" />
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button id="share-link" class="button primary" type="button">
+            <svg class="icon"><use href="#icon-share"></use></svg>
+            <span data-i18n="plan.share">Compartir</span>
+          </button>
+          <button id="export-json" class="button" type="button">
+            <svg class="icon"><use href="#icon-download"></use></svg>
+            <span data-i18n="plan.export">Exportar</span>
+          </button>
+          <a class="icon-button" href="./" data-i18n-title="plan.new" data-i18n-label="plan.new">
+            <svg class="icon"><use href="#icon-plus"></use></svg>
+          </a>
+          <button class="icon-button lang-toggle-inline" type="button" data-i18n="lang.other" data-i18n-title="lang.switch" data-i18n-label="lang.switch">EN</button>
+        </div>
+      </header>
+
+      <section id="share-panel" class="share-panel" hidden>
+        <div>
+          <p class="panel-kicker" data-i18n="share.label">Enlace del plan</p>
+          <input id="share-url" class="share-url" readonly />
+        </div>
+        <button id="copy-share-url" class="icon-button dark" type="button" data-i18n-title="share.copy" data-i18n-label="share.copy">
+          <svg class="icon"><use href="#icon-copy"></use></svg>
+        </button>
+      </section>
+
+      <section id="identity-panel" class="identity-panel" aria-labelledby="identity-title" hidden>
+        <div class="identity-copy">
+          <h1 id="identity-title" data-i18n="identity.title">¿Quién eres?</h1>
+          <p data-i18n="identity.text"></p>
+        </div>
+        <div class="identity-choices">
+          <div id="user-grid" class="user-grid"></div>
+          <button id="not-in-list" class="text-button" type="button" data-i18n="identity.notInList">No estoy en la lista</button>
+          <form id="join-form" class="join-form" autocomplete="off" hidden>
+            <input id="join-name" maxlength="40" data-i18n-placeholder="identity.joinPlaceholder" data-i18n-label="identity.joinPlaceholder" required />
+            <button class="button primary" type="submit">
+              <svg class="icon"><use href="#icon-plus"></use></svg>
+              <span data-i18n="identity.join">Añadirme</span>
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <section class="cover-strip">
+        <span class="cover-badge" aria-hidden="true">
+          <svg class="icon"><use href="#icon-spark"></use></svg>
+        </span>
+        <p id="cover-summary"></p>
+      </section>
+
+      <section class="planner-grid">
+        <aside class="side-panel">
+          <section class="panel-section date-section">
+            <div class="section-heading">
+              <h2 data-i18n="dates.heading">Fechas</h2>
+            </div>
+            <div class="date-controls">
+              <label>
+                <span data-i18n="create.from">Desde</span>
+                <input id="start-date" type="date" />
+              </label>
+              <label>
+                <span data-i18n="create.to">Hasta</span>
+                <input id="end-date" type="date" />
+              </label>
+              <label>
+                <span data-i18n="create.length">Días de viaje</span>
+                <input id="trip-length" type="number" min="1" max="31" />
+              </label>
+            </div>
+          </section>
+
+          <section class="panel-section user-section">
+            <div class="section-heading">
+              <h2 data-i18n="mark.as">Marcas como</h2>
+              <span id="people-count" class="count-pill"></span>
+            </div>
+            <div class="current-user-card">
+              <span id="current-user-avatar" class="user-avatar" aria-hidden="true"></span>
+              <strong id="current-user-name"></strong>
+              <button id="change-user" class="button compact" type="button" data-i18n="mark.change">Cambiar</button>
+            </div>
+          </section>
+
+          <section class="panel-section mark-section">
+            <div class="section-heading">
+              <h2 data-i18n="mark.label">Qué marcar</h2>
+              <span id="active-person-label" class="subtle-label"></span>
+            </div>
+            <div id="paint-modes" class="segmented" role="radiogroup" data-i18n-label="mark.label">
+              <button type="button" data-mode="yes" role="radio">
+                <svg class="icon"><use href="#icon-check"></use></svg>
+                <span data-i18n="mode.yes">Puedo</span>
+              </button>
+              <button type="button" data-mode="no" role="radio">
+                <svg class="icon"><use href="#icon-x"></use></svg>
+                <span data-i18n="mode.no">No puedo</span>
+              </button>
+              <button type="button" data-mode="clear" role="radio">
+                <span data-i18n="mode.clear">Borrar</span>
+              </button>
+            </div>
+          </section>
+        </aside>
+
+        <section class="calendar-panel">
+          <div class="calendar-toolbar">
+            <div>
+              <h2 data-i18n="calendar.heading">Calendario</h2>
+              <p id="calendar-subtitle"></p>
+            </div>
+            <div class="legend" data-i18n-label="legend.label">
+              <span><i class="legend-dot low"></i><span data-i18n="legend.few">Poca</span></span>
+              <span><i class="legend-dot mid"></i><span data-i18n="legend.some">Media</span></span>
+              <span><i class="legend-dot high"></i><span data-i18n="legend.most">Alta</span></span>
+              <span><i class="legend-dot best"></i><span data-i18n="legend.best">Mejor opción</span></span>
+            </div>
+          </div>
+          <div id="calendar" class="calendar"></div>
+        </section>
+
+        <aside class="summary-panel">
+          <section class="panel-section">
+            <div class="section-heading">
+              <h2 data-i18n="best.heading">Mejores fechas</h2>
+              <span id="best-count" class="count-pill"></span>
+            </div>
+            <div id="best-windows" class="best-windows"></div>
+          </section>
+
+          <section class="panel-section">
+            <div class="section-heading">
+              <h2 data-i18n="stats.heading">Estado</h2>
+            </div>
+            <div id="stats" class="stats"></div>
+          </section>
+        </aside>
+      </section>
+    </main>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
