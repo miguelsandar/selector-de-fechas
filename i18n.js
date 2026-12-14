@@ -58,6 +58,9 @@ const messages = {
     "mode.yes": "Puedo",
     "mode.no": "No puedo",
     "mode.clear": "Borrar",
+    "fill.yes": "Puedo todos los días sin marcar",
+    "fill.hint": "Solo rellena los días que aún no has marcado. Después toca los que no puedas.",
+    "week.fill": (range) => `Marcar la semana ${range}`,
 
     "dates.heading": "Fechas",
     "calendar.heading": "Calendario",
@@ -76,12 +79,13 @@ const messages = {
     "stats.responses": "respuestas",
 
     people: (n) => `${n} ${n === 1 ? "persona" : "personas"}`,
-    "summary.best": ({ people, range, percent }) => `${people} · mejor opción: ${range} (${percent} %)`,
+    "summary.best": ({ people, range, count }) => `${people} · mejor opción: ${range}, pueden ir ${count}`,
     "summary.none": ({ people, percent }) => `${people} · ${percent} % del calendario tiene datos`,
     "day.title": ({ date, yes, no }) => `${date} · ${yes} pueden · ${no} no pueden`,
-    "window.avg": ({ avg, total }) => `${avg} de ${total} pueden de media`,
-    "window.full": ({ count, responses }) => `${count} pueden todo el tramo · ${responses} respuestas`,
-    "window.partial": ({ responses, avgNo }) => `${responses} respuestas · ${avgNo} no pueden de media`,
+    "window.canGo": ({ count, total }) => `${count} de ${total} pueden todo el viaje`,
+    "window.blocked": (count) => (count === 1 ? "1 no puede algún día" : `${count} no pueden algún día`),
+    "window.pending": (count) => (count === 1 ? "1 sin marcar todos los días" : `${count} sin marcar todos los días`),
+    "window.everyone": "Puede todo el grupo",
 
     "notice.loading": "Cargando el plan…",
     "notice.missing": "No encontramos ese plan. Comprueba el enlace o crea uno nuevo.",
@@ -90,6 +94,13 @@ const messages = {
     "notice.local": "Modo local: los planes se guardan solo en este navegador.",
 
     "toast.pickFirst": "Elige quién eres antes de marcar.",
+    "lock.message": (name) => `Solo ${name} puede cambiar el nombre y las fechas del plan. Si hay que moverlo, díselo.`,
+    "lock.pill": (name) => `Lo cambia ${name}`,
+    "names.duplicate": (name) =>
+      `Hay dos personas que se llaman ${name}. Cambia uno de los nombres para distinguirlas.`,
+    "names.taken": (name) =>
+      `Ya hay alguien llamado ${name} en el plan. Si eres tú, tócalo en la lista; si no, añade una inicial o un mote.`,
+    "toast.filled": (count) => (count === 1 ? "1 día marcado como «Puedo»." : `${count} días marcados como «Puedo».`),
     "toast.saveMarkFailed": "No se pudo guardar tu marca.",
     "toast.savePlanFailed": "No se pudieron guardar los cambios del plan.",
     "toast.createFailed": "No se pudo crear el plan.",
@@ -171,6 +182,9 @@ const messages = {
     "mode.yes": "Can go",
     "mode.no": "Can't",
     "mode.clear": "Clear",
+    "fill.yes": "Can go on every unmarked day",
+    "fill.hint": "Only fills the days you haven't marked yet. Then tap the ones you can't make.",
+    "week.fill": (range) => `Mark the week ${range}`,
 
     "dates.heading": "Dates",
     "calendar.heading": "Calendar",
@@ -189,12 +203,13 @@ const messages = {
     "stats.responses": "answers",
 
     people: (n) => `${n} ${n === 1 ? "person" : "people"}`,
-    "summary.best": ({ people, range, percent }) => `${people} · best option: ${range} (${percent}%)`,
+    "summary.best": ({ people, range, count }) => `${people} · best option: ${range}, ${count} can go`,
     "summary.none": ({ people, percent }) => `${people} · ${percent}% of the calendar has answers`,
     "day.title": ({ date, yes, no }) => `${date} · ${yes} can · ${no} can't`,
-    "window.avg": ({ avg, total }) => `${avg} of ${total} can make it on average`,
-    "window.full": ({ count, responses }) => `${count} can make every day · ${responses} answers`,
-    "window.partial": ({ responses, avgNo }) => `${responses} answers · ${avgNo} can't on average`,
+    "window.canGo": ({ count, total }) => `${count} of ${total} can make the whole trip`,
+    "window.blocked": (count) => (count === 1 ? "1 can't make some day" : `${count} can't make some day`),
+    "window.pending": (count) => (count === 1 ? "1 hasn't marked every day" : `${count} haven't marked every day`),
+    "window.everyone": "The whole group can go",
 
     "notice.loading": "Loading plan…",
     "notice.missing": "We couldn't find that plan. Check the link or create a new one.",
@@ -203,6 +218,12 @@ const messages = {
     "notice.local": "Local mode: plans are only saved in this browser.",
 
     "toast.pickFirst": "Pick who you are before marking.",
+    "lock.message": (name) => `Only ${name} can change the plan's name and dates. If it needs to move, let them know.`,
+    "lock.pill": (name) => `${name} edits this`,
+    "names.duplicate": (name) => `Two people are called ${name}. Change one of the names to tell them apart.`,
+    "names.taken": (name) =>
+      `Someone called ${name} is already in the plan. If that's you, tap it in the list; if not, add an initial or a nickname.`,
+    "toast.filled": (count) => (count === 1 ? "Marked 1 day as “Can go”." : `Marked ${count} days as “Can go”.`),
     "toast.saveMarkFailed": "Couldn't save your mark.",
     "toast.savePlanFailed": "Couldn't save the plan changes.",
     "toast.createFailed": "Couldn't create the plan.",

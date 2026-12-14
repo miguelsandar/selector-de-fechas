@@ -16,8 +16,13 @@ The UI is in Spanish and English, picked from the browser's language.
 - **No sign-up.** Whoever creates the plan types in the group's names. Everyone else opens
   the link, taps their name and starts marking; anyone missing can add themselves.
 - **Click or drag to mark** days as *can*, *can't* or clear; dragging fills every day in between.
+- **Quick marking**: one button marks every unmarked day as *can* (a *can't* is kept), and each
+  calendar row has a button that marks the whole week.
+- **The creator owns the plan**: only the person who made the plan can change its name and dates.
+  Everyone else sees them locked, with a note to ask the creator.
+- **No repeated names**: two people can't share a name, so nobody ends up marking someone else's days.
 - **Group heatmap**: each day shows how many people can make it (`6/9`).
-- **Best windows**: for a trip of *N* days, every window in the range gets a score and the top 6 are listed.
+- **Best windows**: for a trip of *N* days, the top 6 windows by how many people can make the whole trip.
 - **Real-time sync** between everyone who has the plan open (Firestore listeners).
 - **Aggregated by design**: you see how many people can make each day, not who.
 - **Runs without a backend too**: if Firebase isn't configured, plans are kept in `localStorage`.
@@ -25,15 +30,12 @@ The UI is in Spanish and English, picked from the browser's language.
 
 ## How the ranking works
 
-For a date range of *D* days, a trip length *L* and *P* people, the app slides a window of *L*
-days over the range and scores each one as
+For a trip of *L* days, the app slides a window of *L* days over the date range. A person counts
+for a window only if they marked **every** day in it as *can*: a single *can't* (a wedding, an
+exam) rules them out of the whole trip, not just that day.
 
-```
-score = (number of "can" marks inside the window) / (P × L)
-```
-
-Windows are sorted by score, then by average attendance, then by date. Each card also counts how
-many people can make **every** day of the window, which is usually what decides the trip.
+Windows are sorted by how many people can make the whole trip, then by how few are ruled out
+(the rest haven't marked every day yet, so they may still join), then by date.
 Everything is computed in the browser; the backend only stores the raw marks.
 
 ## Tech

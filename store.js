@@ -1,12 +1,13 @@
 // Data layer. Every backend exposes the same interface:
 //
 //   kind                                   "firestore" | "local" | "demo"
-//   createPlan(plan, names) -> { planId, personIds }   (personIds in the order of names)
+//   createPlan(plan, names) -> { planId, personIds }   (personIds in the order of names;
+//       the first name is the creator, saved as plan.creatorId)
 //   watchPlan(planId, onData, onError) -> unsubscribe
 //       onData({ plan, people: [{ id, name, days }] }); plan is null if missing
 //   updatePlan(planId, fields)
 //   addPerson(planId, name) -> personId
-//   setDay(planId, personId, dateKey, status)   status: "yes" | "no" | "clear"
+//   setDays(planId, personId, changes)   changes: { [dateKey]: "yes" | "no" | "clear" }, one write
 //
 // Firestore layout:
 //   plans/{planId}                 { title, startDate, endDate, tripLength, createdAt, updatedAt }
@@ -81,6 +82,7 @@ async function createFirestoreBackend(config) {
       const batch = fs.writeBatch(db);
       batch.set(planRef(planId), {
         ...plan,
+        creatorId: personIds[0],
         createdAt: fs.serverTimestamp(),
         updatedAt: fs.serverTimestamp(),
       });
@@ -144,13 +146,11 @@ async function createFirestoreBackend(config) {
       return personId;
     },
 
-    async setDay(planId, personId, dateKey, status) {
-      const value = status === "clear" ? fs.deleteField() : status;
-      await fs.setDoc(
-        fs.doc(peopleRef(planId), personId),
-        { days: { [dateKey]: value }, updatedAt: fs.serverTimestamp() },
-        { merge: true },
+    async setDays(planId, personId, changes) {
+      const days = Object.fromEntries(
+        Object.entries(changes).map(([dateKey, status]) => [dateKey, status === "clear" ? fs.deleteField() : status]),
       );
+      await fs.setDoc(fs.doc(peopleRef(planId), personId), { days, updatedAt: fs.serverTimestamp() }, { merge: true });
     },
   };
 }
@@ -161,6 +161,7 @@ function pickPlan(data) {
     startDate: data.startDate,
     endDate: data.endDate,
     tripLength: data.tripLength,
+    creatorId: data.creatorId || null, // missing in plans made before it existed
   };
 }
 
@@ -189,7 +190,7 @@ function createMemoryBackend(kind, persistence) {
     async createPlan(plan, names) {
       const planId = makePlanId(plan.title);
       const people = names.map((name) => ({ id: makeId(), name, days: {} }));
-      persistence.write(planId, { plan: { ...plan }, people });
+      persistence.write(planId, { plan: { ...plan, creatorId: people[0].id }, people });
       return { planId, personIds: people.map((person) => person.id) };
     },
 
@@ -218,12 +219,14 @@ function createMemoryBackend(kind, persistence) {
       return personId;
     },
 
-    async setDay(planId, personId, dateKey, status) {
+    async setDays(planId, personId, changes) {
       mutate(planId, (record) => {
         const person = record.people.find((item) => item.id === personId);
         if (!person) return;
-        if (status === "clear") delete person.days[dateKey];
-        else person.days[dateKey] = status;
+        for (const [dateKey, status] of Object.entries(changes)) {
+          if (status === "clear") delete person.days[dateKey];
+          else person.days[dateKey] = status;
+        }
       });
     },
   };
@@ -298,6 +301,7 @@ function buildDemoRecord(makeTitle) {
       startDate: toDateKey(start),
       endDate: toDateKey(end),
       tripLength: 4,
+      creatorId: people[0].id,
     },
     people,
   };

@@ -319,7 +319,8 @@ label span,
 }
 
 .date-trigger[aria-invalid="true"],
-.create-form input[aria-invalid="true"] {
+.create-form input[aria-invalid="true"],
+.join-form input[aria-invalid="true"] {
   background: var(--tomato-soft);
   box-shadow: 3px 3px 0 var(--tomato);
 }
@@ -448,6 +449,51 @@ label span,
   border-color: transparent;
   text-decoration: line-through;
   cursor: not-allowed;
+}
+
+/* Locked plan settings (only the creator edits them) ----------------------- */
+
+.lock-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  padding: 1px 8px 1px 6px;
+  font-size: 0.7rem;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  vertical-align: middle;
+  background: var(--sun);
+  border: var(--border-thin);
+  border-radius: 999px;
+}
+
+.section-heading .lock-pill {
+  margin-left: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+
+.lock-pill .icon {
+  width: 12px;
+  height: 12px;
+  flex-basis: 12px;
+}
+
+.date-trigger.is-locked,
+.date-controls input.is-locked {
+  color: var(--muted);
+  background: var(--sky-soft);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.date-trigger.is-locked:hover {
+  background: var(--sky-soft);
+}
+
+.title-input.is-locked {
+  cursor: default;
 }
 
 /* Notices and toast ---------------------------------------------------------- */
@@ -1000,6 +1046,24 @@ body:not([data-view="ready"]) .share-panel {
   white-space: nowrap;
 }
 
+.fill-button {
+  width: 100%;
+  margin-top: 12px;
+  background: var(--mint);
+}
+
+.fill-button:disabled {
+  cursor: default;
+  opacity: 0.5;
+  box-shadow: none;
+  transform: none;
+}
+
+.user-section .field-hint {
+  margin-top: 8px;
+  font-size: 0.8rem;
+}
+
 .button.compact {
   min-height: 36px;
   padding: 0 12px;
@@ -1150,10 +1214,11 @@ body:not([data-view="ready"]) .share-panel {
   font-weight: 700;
 }
 
+/* First column: the week buttons. */
 .weekday-grid,
 .days-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: 26px repeat(7, minmax(0, 1fr));
   gap: 6px;
   padding: 0 10px;
 }
@@ -1178,6 +1243,41 @@ body:not([data-view="ready"]) .share-panel {
 
 .day-pad {
   min-height: 70px;
+}
+
+.week-fill {
+  display: grid;
+  min-width: 0;
+  place-items: center;
+  padding: 0;
+  color: var(--ink);
+  background: var(--sky-soft);
+  border: var(--border-thin);
+  border-radius: 999px;
+  transition: background 120ms ease;
+}
+
+.week-fill .icon {
+  width: 14px;
+  height: 14px;
+  flex-basis: 14px;
+}
+
+.week-fill:hover {
+  background: var(--sun);
+}
+
+.calendar[data-mode="yes"] .week-fill:hover {
+  background: var(--mint);
+}
+
+.calendar[data-mode="no"] .week-fill:hover {
+  background: var(--tomato);
+}
+
+.calendar[data-mode="clear"] .week-fill:hover {
+  color: #ffffff;
+  background: var(--ink);
 }
 
 .day-cell {
@@ -1614,8 +1714,15 @@ body:not([data-view="ready"]) .share-panel {
 
   .weekday-grid,
   .days-grid {
+    grid-template-columns: 20px repeat(7, minmax(0, 1fr));
     gap: 4px;
     padding-inline: 6px;
+  }
+
+  .week-fill .icon {
+    width: 12px;
+    height: 12px;
+    flex-basis: 12px;
   }
 
   .day-pad,

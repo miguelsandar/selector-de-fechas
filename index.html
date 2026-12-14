@@ -60,6 +60,10 @@
       <symbol id="icon-chevron-right" viewBox="0 0 24 24">
         <path d="M9 5l7 7-7 7" />
       </symbol>
+      <symbol id="icon-lock" viewBox="0 0 24 24">
+        <rect x="5" y="11" width="14" height="9" rx="2" />
+        <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+      </symbol>
       <symbol id="icon-arrow" viewBox="0 0 24 24">
         <path d="M5 12h14" />
         <path d="M13 6l6 6-6 6" />
@@ -145,7 +149,12 @@
             <svg class="icon"><use href="#icon-calendar"></use></svg>
           </a>
           <div>
-            <p class="eyebrow">Selector de fechas</p>
+            <p class="eyebrow">
+              Selector de fechas
+              <span class="lock-pill" data-lock-pill hidden>
+                <svg class="icon" aria-hidden="true"><use href="#icon-lock"></use></svg><span></span>
+              </span>
+            </p>
             <input id="trip-title" class="title-input" maxlength="60" data-i18n-label="plan.titleLabel" />
           </div>
         </div>
@@ -206,6 +215,9 @@
           <section class="panel-section date-section">
             <div class="section-heading">
               <h2 data-i18n="dates.heading">Fechas</h2>
+              <span class="lock-pill" data-lock-pill hidden>
+                <svg class="icon" aria-hidden="true"><use href="#icon-lock"></use></svg><span></span>
+              </span>
             </div>
             <div class="date-controls">
               <label>
@@ -233,6 +245,11 @@
               <strong id="current-user-name"></strong>
               <button id="change-user" class="button compact" type="button" data-i18n="mark.change">Cambiar</button>
             </div>
+            <button id="fill-unmarked" class="button fill-button" type="button">
+              <svg class="icon"><use href="#icon-check"></use></svg>
+              <span data-i18n="fill.yes">Puedo todos los días sin marcar</span>
+            </button>
+            <p class="field-hint" data-i18n="fill.hint">Solo rellena los días que aún no has marcado. Después toca los que no puedas.</p>
           </section>
 
           <section class="panel-section mark-section">

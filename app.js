@@ -58,6 +58,7 @@ const els = {
   currentUserName: $("#current-user-name"),
   changeUser: $("#change-user"),
   paintModes: $("#paint-modes"),
+  fillUnmarked: $("#fill-unmarked"),
   bestWindows: $("#best-windows"),
   bestCount: $("#best-count"),
   stats: $("#stats"),
@@ -90,9 +91,11 @@ let state = {
   people: [],
   availability: {},
   meId: planId && !isDemo ? localStorage.getItem(ME_PREFIX + planId) : null,
+  creatorId: null,
   paintMode: "yes",
 };
 let dragFrom = null; // last day painted while the mouse button is held down
+let bestWindows = []; // ranked trip windows, worked out once per render
 let bestDays = new Set(); // days of the top-ranked window, outlined in the calendar
 let planSaveTimer = null;
 
@@ -130,6 +133,7 @@ function applySnapshot({ plan, people }) {
   if (editing !== els.start) state.startDate = plan.startDate;
   if (editing !== els.end) state.endDate = plan.endDate;
   if (editing !== els.length) state.tripLength = plan.tripLength;
+  state.creatorId = plan.creatorId || null;
 
   // Alphabetical, so everyone finds their name quickly; colours depend on the id,
   // so they don't shift when someone joins.
@@ -168,8 +172,10 @@ function render() {
   if (document.activeElement !== els.length) els.length.value = state.tripLength;
   document.title = `${state.title || t("plan.untitled")} · Selector de fechas`;
 
-  bestDays = new Set(getBestWindows(getDateRange())[0]?.days || []);
+  bestWindows = getBestWindows(getDateRange());
+  bestDays = new Set(bestWindows[0]?.days || []);
   renderIdentity();
+  renderPlanLock();
   renderCurrentUser(active);
   renderModes();
   renderCalendar(active);
@@ -227,10 +233,27 @@ function renderCurrentUser(active) {
   els.currentUserAvatar.style.background = active ? active.color : "var(--line)";
 }
 
+// Only the creator edits the title and dates; everyone else sees them locked.
+function renderPlanLock() {
+  const creator = getCreator();
+  const locked = !canEditPlan();
+  els.title.readOnly = locked;
+  els.length.readOnly = locked;
+  for (const field of [els.title, dateTriggers.start, dateTriggers.end, els.length]) {
+    field.classList.toggle("is-locked", locked);
+  }
+  document.querySelectorAll("[data-lock-pill]").forEach((pill) => {
+    pill.hidden = !locked;
+    pill.querySelector("span").textContent = creator ? t("lock.pill", creator.name) : "";
+  });
+}
+
 function renderModes() {
   els.paintModes.querySelectorAll("button").forEach((button) => {
     button.setAttribute("aria-checked", String(button.dataset.mode === state.paintMode));
   });
+  els.calendar.dataset.mode = state.paintMode; // tints the week buttons
+  els.fillUnmarked.disabled = !getUnmarkedDays().length;
 }
 
 function renderCalendar(active) {
@@ -246,8 +269,23 @@ function renderCalendar(active) {
 function renderMonth(month, active) {
   const firstDate = parseDateKey(month.days[0]);
   const lastDate = parseDateKey(month.days[month.days.length - 1]);
-  const pads = Array.from({ length: mondayOffset(firstDate) }, () => `<div class="day-pad" aria-hidden="true"></div>`).join("");
-  const days = month.days.map((dateKey) => renderDay(dateKey, active)).join("");
+  const padCount = mondayOffset(firstDate);
+  const cells = [
+    ...Array.from({ length: padCount }, () => `<div class="day-pad" aria-hidden="true"></div>`),
+    ...month.days.map((dateKey) => renderDay(dateKey, active)),
+  ];
+  // Each row starts with a button that marks that week's days in one go.
+  const rows = [];
+  for (let index = 0; index < cells.length; index += 7) {
+    const week = month.days.slice(Math.max(0, index - padCount), index - padCount + 7);
+    const label = t("week.fill", formatRange(week[0], week[week.length - 1]));
+    rows.push(`
+      <button class="week-fill" type="button" data-from="${week[0]}" data-to="${week[week.length - 1]}"
+        aria-label="${label}" title="${label}">
+        <svg class="icon" aria-hidden="true"><use href="#icon-arrow"></use></svg>
+      </button>
+      ${cells.slice(index, index + 7).join("")}`);
+  }
   const monthName = new Intl.DateTimeFormat(locale(), { month: "long", year: "numeric" }).format(firstDate);
 
   return `
@@ -257,9 +295,10 @@ function renderMonth(month, active) {
         <span>${firstDate.getDate()}-${lastDate.getDate()}</span>
       </div>
       <div class="weekday-grid">
+        <div class="weekday" aria-hidden="true"></div>
         ${weekdayLabels().map((day) => `<div class="weekday">${day}</div>`).join("")}
       </div>
-      <div class="days-grid">${pads}${days}</div>
+      <div class="days-grid">${rows.join("")}</div>
     </article>
   `;
 }
@@ -292,11 +331,11 @@ function renderDay(dateKey, active) {
 function renderSummary() {
   const dates = getDateRange();
   const stats = getStats(dates);
-  const best = getBestWindows(dates).slice(0, 6);
+  const best = bestWindows.slice(0, 6);
   const people = t("people", stats.people);
 
   els.coverSummary.textContent = best.length
-    ? t("summary.best", { people, range: formatRange(best[0].start, best[0].end), percent: best[0].percent })
+    ? t("summary.best", { people, range: formatRange(best[0].start, best[0].end), count: best[0].canGo })
     : t("summary.none", { people, percent: stats.markedPercent });
   els.bestCount.textContent = best.length ? `${best.length}` : "";
   els.bestWindows.innerHTML = best.length
@@ -318,16 +357,17 @@ function renderWindow(windowItem) {
       return `<i class="${heatLevel(ratio)}"></i>`;
     })
     .join("");
-  const peopleLine = windowItem.fullTripCount
-    ? t("window.full", { count: windowItem.fullTripCount, responses: windowItem.responses })
-    : t("window.partial", { responses: windowItem.responses, avgNo: formatDecimal(windowItem.avgNo) });
+  const notes = [];
+  if (windowItem.blocked) notes.push(t("window.blocked", windowItem.blocked));
+  if (windowItem.pending) notes.push(t("window.pending", windowItem.pending));
+  const peopleLine = notes.length ? notes.join(" · ") : t("window.everyone");
 
   return `
     <article class="window-card">
       <div class="window-topline">
         <div>
           <div class="window-date">${formatRange(windowItem.start, windowItem.end)}</div>
-          <p class="window-meta">${t("window.avg", { avg: formatDecimal(windowItem.avgYes), total: state.people.length })}</p>
+          <p class="window-meta">${t("window.canGo", { count: windowItem.canGo, total: state.people.length })}</p>
         </div>
         <span class="window-score">${windowItem.percent}%</span>
       </div>
@@ -344,32 +384,36 @@ function getBestWindows(dates) {
   const length = clamp(Number(state.tripLength) || 1, 1, Math.max(1, dates.length));
   if (dates.length < length || !state.people.length) return [];
 
+  // A window only counts the people who can go on every one of its days: a single
+  // "can't" (a wedding, an exam) rules someone out of the whole trip, not just that day.
+  const total = state.people.length;
   const windows = [];
   for (let startIndex = 0; startIndex <= dates.length - length; startIndex += 1) {
     const days = dates.slice(startIndex, startIndex + length);
-    const aggregates = days.map(getAggregate);
-    const totalYes = aggregates.reduce((sum, item) => sum + item.yes, 0);
-    const totalNo = aggregates.reduce((sum, item) => sum + item.no, 0);
-    const percent = Math.round((totalYes / (state.people.length * length)) * 100);
-    const fullTripCount = state.people.filter((person) =>
-      days.every((day) => state.availability[person.id]?.[day] === "yes"),
-    ).length;
+    let canGo = 0;
+    let blocked = 0;
+    state.people.forEach((person) => {
+      const marks = days.map((day) => state.availability[person.id]?.[day]);
+      if (marks.every((mark) => mark === "yes")) canGo += 1;
+      else if (marks.includes("no")) blocked += 1;
+    });
 
-    if (percent > 0) {
+    if (canGo > 0) {
       windows.push({
         start: days[0],
         end: days[days.length - 1],
         days,
-        percent,
-        avgYes: totalYes / length,
-        avgNo: totalNo / length,
-        responses: totalYes + totalNo,
-        fullTripCount,
+        canGo,
+        blocked,
+        pending: total - canGo - blocked, // no "can't", but some days still unmarked
+        percent: Math.round((canGo / total) * 100),
       });
     }
   }
 
-  return windows.sort((a, b) => b.percent - a.percent || b.avgYes - a.avgYes || a.start.localeCompare(b.start));
+  // Most people who can make the whole trip first; then the fewest ruled out, since
+  // the pending ones may still say yes; then the earliest.
+  return windows.sort((a, b) => b.canGo - a.canGo || a.blocked - b.blocked || a.start.localeCompare(b.start));
 }
 
 function getStats(dates) {
@@ -396,20 +440,19 @@ function getAggregate(dateKey) {
 // ---------------------------------------------------------------------------
 // Actions
 
-function paintDays(dateKeys) {
+function paintDays(dateKeys, nextStatus = state.paintMode) {
   const active = getActivePerson();
   if (!active) {
     showToast(t("toast.pickFirst"));
-    return;
+    return 0;
   }
 
   const days = (state.availability[active.id] ||= {});
-  const nextStatus = state.paintMode;
   const changed = dateKeys.filter((dateKey) => {
     const current = days[dateKey];
     return nextStatus === "clear" ? Boolean(current) : current !== nextStatus;
   });
-  if (!changed.length) return;
+  if (!changed.length) return 0;
 
   changed.forEach((dateKey) => {
     if (nextStatus === "clear") delete days[dateKey];
@@ -417,12 +460,20 @@ function paintDays(dateKeys) {
   });
   render();
 
-  changed.forEach((dateKey) => {
-    backend.setDay(planId, active.id, dateKey, nextStatus).catch((error) => {
-      console.error(error);
-      showToast(t("toast.saveMarkFailed"));
-    });
+  const changes = Object.fromEntries(changed.map((dateKey) => [dateKey, nextStatus]));
+  backend.setDays(planId, active.id, changes).catch((error) => {
+    console.error(error);
+    showToast(t("toast.saveMarkFailed"));
   });
+  return changed.length;
+}
+
+// Days in the range the active person hasn't marked either way yet.
+function getUnmarkedDays() {
+  const active = getActivePerson();
+  if (!active) return [];
+  const days = state.availability[active.id] || {};
+  return getDateRange().filter((dateKey) => !days[dateKey]);
 }
 
 // Every day between two dates, both included, in calendar order.
@@ -455,8 +506,8 @@ async function createPlan(event) {
   const endDate = els.createEnd.value;
   const tripLength = Number(els.createLength.value);
   const me = cleanName(els.createMe.value);
-  const others = [...els.createOthers.querySelectorAll("input")].map((input) => input.value);
-  const names = uniqueNames([me, ...others]);
+  const nameInputs = [els.createMe, ...els.createOthers.querySelectorAll("input")];
+  const names = nameInputs.map((input) => cleanName(input.value)).filter(Boolean);
 
   if (!title) {
     showToast(t("toast.needTitle"));
@@ -472,6 +523,20 @@ async function createPlan(event) {
   if (!me) {
     showToast(t("toast.needName"));
     els.createMe.focus();
+    return;
+  }
+  // Two people with the same name couldn't tell which one is them: ask to change one.
+  let firstSpelling = "";
+  const repeated = nameInputs.find((input, index) => {
+    const name = cleanName(input.value);
+    const earlier = name && nameInputs.slice(0, index).find((other) => sameName(cleanName(other.value), name));
+    if (earlier) firstSpelling = cleanName(earlier.value);
+    return Boolean(earlier);
+  });
+  if (repeated) {
+    showToast(t("names.duplicate", firstSpelling));
+    repeated.setAttribute("aria-invalid", "true");
+    repeated.focus();
     return;
   }
   if (names.length > MAX_PEOPLE) {
@@ -515,8 +580,9 @@ async function joinPlan(event) {
 
   const existing = state.people.find((person) => sameName(person.name, name));
   if (existing) {
-    els.joinName.value = "";
-    selectPerson(existing.id);
+    showToast(t("names.taken", existing.name));
+    els.joinName.setAttribute("aria-invalid", "true");
+    els.joinName.focus();
     return;
   }
   if (state.people.length >= MAX_PEOPLE) {
@@ -607,6 +673,17 @@ function showToast(message) {
 // ---------------------------------------------------------------------------
 // Helpers
 
+// The person who created the plan; null for plans saved before this existed.
+function getCreator() {
+  return state.people.find((person) => person.id === state.creatorId) || null;
+}
+
+// Plans without a known creator stay editable by everyone, as they were.
+function canEditPlan() {
+  const creator = getCreator();
+  return !creator || state.meId === creator.id;
+}
+
 function getActivePerson() {
   return state.people.find((person) => person.id === state.meId) || null;
 }
@@ -652,14 +729,6 @@ function showCreateDatesProblem(problem) {
     else field.removeAttribute("aria-invalid");
   }
   return fields[problem?.field];
-}
-
-function uniqueNames(values) {
-  const names = [];
-  values.map(cleanName).forEach((name) => {
-    if (name && !names.some((existing) => sameName(existing, name))) names.push(name);
-  });
-  return names;
 }
 
 function sameName(a, b) {
@@ -733,10 +802,6 @@ function formatRange(startKey, endKey) {
   return format.formatRange(parseDateKey(startKey), parseDateKey(endKey));
 }
 
-function formatDecimal(value) {
-  return new Intl.NumberFormat(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
-}
-
 function isWeekend(date) {
   return date.getDay() === 0 || date.getDay() === 6;
 }
@@ -801,6 +866,24 @@ document.querySelectorAll(".lang-toggle, .lang-toggle-inline").forEach((button) 
   button.addEventListener("click", switchLanguage);
 });
 
+// Someone who isn't the creator gets a message instead of editing the title or dates.
+function guardPlanField(event) {
+  if (canEditPlan()) return;
+  event.preventDefault();
+  event.stopPropagation();
+  showToast(t("lock.message", getCreator().name));
+}
+for (const wrapper of [els.title.parentElement, els.length.closest(".date-controls")]) {
+  wrapper.addEventListener("click", guardPlanField, true);
+}
+
+// A name marked as repeated stops being marked as soon as it's edited.
+for (const form of [els.createForm, els.joinForm]) {
+  form.addEventListener("input", (event) => {
+    if (event.target.matches("#create-me, #create-others input, #join-name")) event.target.removeAttribute("aria-invalid");
+  });
+}
+
 els.title.addEventListener("input", () => {
   state.title = els.title.value.trimStart();
   queuePlanSave();
@@ -861,6 +944,18 @@ els.paintModes.addEventListener("click", (event) => {
   if (!button) return;
   state.paintMode = button.dataset.mode;
   renderModes();
+});
+
+// Quick marking: every unmarked day as "can go" (a "can't" already marked is kept),
+// or a whole calendar row with the current mode.
+els.fillUnmarked.addEventListener("click", () => {
+  const count = paintDays(getUnmarkedDays(), "yes");
+  if (count) showToast(t("toast.filled", count));
+});
+
+els.calendar.addEventListener("click", (event) => {
+  const week = event.target.closest(".week-fill");
+  if (week) paintDays(daysBetween(week.dataset.from, week.dataset.to));
 });
 
 els.calendar.addEventListener("pointerdown", (event) => {

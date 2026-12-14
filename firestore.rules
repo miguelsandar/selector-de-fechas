@@ -12,11 +12,12 @@ service cloud.firestore {
     }
 
     function isPlan(data) {
-      return data.keys().hasOnly(['title', 'startDate', 'endDate', 'tripLength', 'createdAt', 'updatedAt'])
+      return data.keys().hasOnly(['title', 'startDate', 'endDate', 'tripLength', 'creatorId', 'createdAt', 'updatedAt'])
         && data.title is string && data.title.size() >= 1 && data.title.size() <= 60
         && isDateKey(data.startDate) && isDateKey(data.endDate)
         && data.startDate <= data.endDate
-        && data.tripLength is int && data.tripLength >= 1 && data.tripLength <= 31;
+        && data.tripLength is int && data.tripLength >= 1 && data.tripLength <= 31
+        && (!('creatorId' in data) || (data.creatorId is string && data.creatorId.size() <= 40));
     }
 
     function isPerson(data) {
@@ -29,9 +30,15 @@ service cloud.firestore {
     match /plans/{planId} {
       allow get: if true;
       allow list: if false;
-      allow create: if isPlan(request.resource.data);
+      // The creator has to be one of the people created in the same batch, and it
+      // can't change afterwards. Without accounts, the app (not these rules) decides
+      // who may edit the title and dates.
+      allow create: if isPlan(request.resource.data)
+        && (!('creatorId' in request.resource.data)
+          || existsAfter(/databases/$(database)/documents/plans/$(planId)/people/$(request.resource.data.creatorId)));
       allow update: if isPlan(request.resource.data)
-        && request.resource.data.createdAt == resource.data.createdAt;
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.get('creatorId', null) == resource.data.get('creatorId', null);
       allow delete: if false;
 
       match /people/{personId} {
