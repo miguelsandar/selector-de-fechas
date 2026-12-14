@@ -6,7 +6,7 @@ ranks the stretches of days where most people are free.
 
 **[Live demo →](https://miguelsandar.github.io/selector-de-fechas/?plan=demo)** (a made-up group; nothing you mark is saved)
 
-![Demo plan: calendar heatmap and the best date windows](assets/screenshot-demo.png)
+![Demo plan: calendar heatmap and the best date windows](assets/screenshot-demo.webp)
 
 I built it for my own group of friends, who used to settle trips through endless WhatsApp polls.
 The UI is in Spanish and English, picked from the browser's language.
