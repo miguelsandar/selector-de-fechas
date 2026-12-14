@@ -54,6 +54,12 @@
         <path d="M12 3l1.9 5.2L19 10l-5.1 1.8L12 17l-1.9-5.2L5 10l5.1-1.8L12 3z" />
         <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z" />
       </symbol>
+      <symbol id="icon-chevron-left" viewBox="0 0 24 24">
+        <path d="M15 5l-7 7 7 7" />
+      </symbol>
+      <symbol id="icon-chevron-right" viewBox="0 0 24 24">
+        <path d="M9 5l7 7-7 7" />
+      </symbol>
       <symbol id="icon-arrow" viewBox="0 0 24 24">
         <path d="M5 12h14" />
         <path d="M13 6l6 6-6 6" />
@@ -84,7 +90,7 @@
           <a class="button" href="?plan=demo" data-i18n="landing.demo">Ver una demo</a>
         </div>
 
-        <form id="create-form" class="create-form" autocomplete="off">
+        <form id="create-form" class="create-form" autocomplete="off" novalidate>
           <h2 data-i18n="create.heading">Nuevo plan</h2>
           <label class="field-wide">
             <span data-i18n="create.title">Nombre del plan</span>
@@ -92,16 +98,17 @@
           </label>
           <label>
             <span data-i18n="create.from">Desde</span>
-            <input id="create-start" type="date" required />
+            <input id="create-start" type="date" />
           </label>
           <label>
             <span data-i18n="create.to">Hasta</span>
-            <input id="create-end" type="date" required />
+            <input id="create-end" type="date" />
           </label>
           <label>
             <span data-i18n="create.length">Días de viaje</span>
-            <input id="create-length" type="number" min="1" max="31" required />
+            <input id="create-length" type="number" min="1" max="31" inputmode="numeric" required />
           </label>
+          <p id="create-dates-error" class="field-error field-wide" role="alert" hidden></p>
 
           <fieldset class="people-field field-wide">
             <legend data-i18n="create.people">Quién viene</legend>
@@ -211,7 +218,7 @@
               </label>
               <label>
                 <span data-i18n="create.length">Días de viaje</span>
-                <input id="trip-length" type="number" min="1" max="31" />
+                <input id="trip-length" type="number" min="1" max="31" inputmode="numeric" />
               </label>
             </div>
           </section>

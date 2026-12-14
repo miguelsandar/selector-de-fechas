@@ -1,9 +1,12 @@
 import { DEMO_PLAN_ID, createDemoBackend, openBackend, slugify } from "./store.js";
 import { applyStaticText, locale, t, toggleLanguage } from "./i18n.js";
+import { countDays, mondayOffset, parseDateKey, toDateKey, weekdayLabels } from "./dates.js";
+import { attachDatePicker, refreshDatePickers } from "./datepicker.js";
 
 const ME_PREFIX = "selector-de-fechas:me:";
 const RECENT_KEY = "selector-de-fechas:recent";
 const MAX_RANGE_DAYS = 366;
+const MAX_TRIP_DAYS = 31;
 const MAX_PEOPLE = 50;
 const STARTING_ROWS = 3;
 // Avatar colours: all light enough for a black initial on top.
@@ -28,6 +31,7 @@ const els = {
   createStart: $("#create-start"),
   createEnd: $("#create-end"),
   createLength: $("#create-length"),
+  createDatesError: $("#create-dates-error"),
   createMe: $("#create-me"),
   createOthers: $("#create-others"),
   addPersonRow: $("#add-person-row"),
@@ -63,6 +67,14 @@ const els = {
   copyShareUrl: $("#copy-share-url"),
   exportJson: $("#export-json"),
   toast: $("#toast"),
+};
+
+// The app's own date pickers replace the browser's calendar popup (see datepicker.js).
+const dateTriggers = {
+  createStart: attachDatePicker(els.createStart, { role: "start", partner: els.createEnd }),
+  createEnd: attachDatePicker(els.createEnd, { role: "end", partner: els.createStart }),
+  start: attachDatePicker(els.start, { role: "start", partner: els.end }),
+  end: attachDatePicker(els.end, { role: "end", partner: els.start }),
 };
 
 const planId = new URLSearchParams(window.location.search).get("plan")?.trim() || null;
@@ -441,7 +453,7 @@ async function createPlan(event) {
   const title = els.createTitle.value.replace(/\s+/g, " ").trim().slice(0, 60);
   const startDate = els.createStart.value;
   const endDate = els.createEnd.value;
-  const tripLength = clamp(Number(els.createLength.value) || 1, 1, 31);
+  const tripLength = Number(els.createLength.value);
   const me = cleanName(els.createMe.value);
   const others = [...els.createOthers.querySelectorAll("input")].map((input) => input.value);
   const names = uniqueNames([me, ...others]);
@@ -451,9 +463,10 @@ async function createPlan(event) {
     els.createTitle.focus();
     return;
   }
-  const rangeError = validateRange(startDate, endDate);
-  if (rangeError) {
-    showToast(rangeError);
+  const datesProblem = checkPlanDates(startDate, endDate, tripLength);
+  if (datesProblem) {
+    showToast(datesProblem.message);
+    showCreateDatesProblem(datesProblem).focus();
     return;
   }
   if (!me) {
@@ -541,6 +554,8 @@ function selectPerson(personId) {
 function switchLanguage() {
   toggleLanguage();
   if (isDemo && state.startDate) state.title = t("demo.title", Number(state.startDate.slice(0, 4)));
+  refreshDatePickers();
+  if (!els.createDatesError.hidden) showCreateDatesProblem(checkCreateDates());
   els.createOthers.querySelectorAll(".person-row").forEach((row) => {
     const label = t("create.personPlaceholder");
     const input = row.querySelector("input");
@@ -607,12 +622,36 @@ function prefillCreateForm() {
   for (let index = 0; index < STARTING_ROWS; index += 1) addPersonRow();
 }
 
-function validateRange(startDate, endDate) {
-  if (!startDate || !endDate) return t("range.missing");
-  if (startDate > endDate) return t("range.order");
-  const days = (parseDateKey(endDate) - parseDateKey(startDate)) / 86400000 + 1;
-  if (days > MAX_RANGE_DAYS) return t("range.tooLong");
+// Checks a plan's dates and trip length. Returns null when they work, or the message
+// to show and the field to fix: "start", "end" or "length".
+function checkPlanDates(startDate, endDate, tripLength) {
+  if (!startDate) return { message: t("range.missing"), field: "start" };
+  if (!endDate) return { message: t("range.missing"), field: "end" };
+  if (startDate > endDate) return { message: t("range.order"), field: "end" };
+  const days = countDays(startDate, endDate);
+  if (days > MAX_RANGE_DAYS) return { message: t("range.tooLong"), field: "end" };
+  if (!Number.isInteger(tripLength) || tripLength < 1 || tripLength > MAX_TRIP_DAYS) {
+    return { message: t("range.length", MAX_TRIP_DAYS), field: "length" };
+  }
+  if (tripLength > days) return { message: t("range.tooShort", { days, length: tripLength }), field: "length" };
   return null;
+}
+
+function checkCreateDates() {
+  return checkPlanDates(els.createStart.value, els.createEnd.value, Number(els.createLength.value));
+}
+
+// Shows the problem under the create form's dates and marks the field to fix
+// (or clears both when problem is null). Returns that field.
+function showCreateDatesProblem(problem) {
+  const fields = { start: dateTriggers.createStart, end: dateTriggers.createEnd, length: els.createLength };
+  els.createDatesError.hidden = !problem;
+  els.createDatesError.textContent = problem?.message || "";
+  for (const [name, field] of Object.entries(fields)) {
+    if (problem?.field === name) field.setAttribute("aria-invalid", "true");
+    else field.removeAttribute("aria-invalid");
+  }
+  return fields[problem?.field];
 }
 
 function uniqueNames(values) {
@@ -663,7 +702,7 @@ function buildShareUrl() {
 }
 
 function getDateRange() {
-  if (!state.startDate || !state.endDate || validateRange(state.startDate, state.endDate)) return [];
+  if (checkPlanDates(state.startDate, state.endDate, 1)) return [];
   const end = parseDateKey(state.endDate);
   const dates = [];
   for (const cursor = parseDateKey(state.startDate); cursor <= end; cursor.setDate(cursor.getDate() + 1)) {
@@ -683,23 +722,6 @@ function groupByMonth(dates) {
   return groups;
 }
 
-function parseDateKey(dateKey) {
-  const [year, month, day] = dateKey.split("-").map(Number);
-  return new Date(year, month - 1, day);
-}
-
-function toDateKey(date) {
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
-}
-
-// Monday-first initials in the UI language: L M X J V S D / M T W T F S S.
-function weekdayLabels() {
-  const format = new Intl.DateTimeFormat(locale(), { weekday: "narrow" });
-  return Array.from({ length: 7 }, (_, index) => format.format(new Date(2024, 0, 1 + index)).toUpperCase());
-}
-
 function formatLongDate(dateKey) {
   return new Intl.DateTimeFormat(locale(), { day: "numeric", month: "long", year: "numeric" }).format(
     parseDateKey(dateKey),
@@ -713,10 +735,6 @@ function formatRange(startKey, endKey) {
 
 function formatDecimal(value) {
   return new Intl.NumberFormat(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(value);
-}
-
-function mondayOffset(date) {
-  return (date.getDay() + 6) % 7;
 }
 
 function isWeekend(date) {
@@ -788,13 +806,23 @@ els.title.addEventListener("input", () => {
   queuePlanSave();
 });
 
+// Live as the fields change; a problem only goes away while typing, so it doesn't
+// flash up halfway through a number.
+for (const input of [els.createStart, els.createEnd, els.createLength]) {
+  input.addEventListener("change", () => showCreateDatesProblem(checkCreateDates()));
+}
+els.createLength.addEventListener("input", () => {
+  if (!els.createDatesError.hidden && !checkCreateDates()) showCreateDatesProblem(null);
+});
+
+// In a plan the changes save straight away, so an invalid one is undone instead.
 for (const input of [els.start, els.end]) {
   input.addEventListener("change", () => {
     const nextStart = els.start.value;
     const nextEnd = els.end.value;
-    const error = validateRange(nextStart, nextEnd);
-    if (error) {
-      showToast(error);
+    const problem = checkPlanDates(nextStart, nextEnd, state.tripLength);
+    if (problem) {
+      showToast(problem.message);
       els.start.value = state.startDate;
       els.end.value = state.endDate;
       return;
@@ -808,7 +836,14 @@ for (const input of [els.start, els.end]) {
 }
 
 els.length.addEventListener("change", () => {
-  state.tripLength = clamp(Number(els.length.value) || 1, 1, 31);
+  const nextLength = Number(els.length.value);
+  const problem = checkPlanDates(state.startDate, state.endDate, nextLength);
+  if (problem) {
+    showToast(problem.message);
+    els.length.value = state.tripLength;
+    return;
+  }
+  state.tripLength = nextLength;
   els.length.blur();
   render();
   queuePlanSave();

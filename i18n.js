@@ -103,8 +103,17 @@ const messages = {
     "toast.copiedLocal": "Copiado (en modo local solo funciona en este navegador).",
     "toast.copyReady": "Enlace listo para copiar.",
     "range.missing": "Elige las dos fechas.",
-    "range.order": "La fecha de inicio tiene que ir antes que la de fin.",
+    "range.order": "La fecha «Hasta» no puede ser anterior a «Desde».",
     "range.tooLong": "El rango no puede pasar de un año.",
+    "range.length": (max) => `El viaje tiene que durar entre 1 y ${max} días.`,
+    "range.tooShort": ({ days, length }) =>
+      `Entre esas fechas ${days === 1 ? "hay 1 día" : `hay ${days} días`} y el viaje dura ${length}. ` +
+      "Amplía las fechas o acorta el viaje.",
+
+    "picker.dialog": "Elegir fecha",
+    "picker.empty": "Elegir fecha",
+    "picker.prev": "Mes anterior",
+    "picker.next": "Mes siguiente",
 
     "demo.title": (year) => `Escapada verano ${year}`,
   },
@@ -207,8 +216,17 @@ const messages = {
     "toast.copiedLocal": "Copied (in local mode it only works in this browser).",
     "toast.copyReady": "Link ready to copy.",
     "range.missing": "Pick both dates.",
-    "range.order": "The start date has to be before the end date.",
+    "range.order": "“To” can't be before “From”.",
     "range.tooLong": "The range can't be longer than a year.",
+    "range.length": (max) => `The trip has to last between 1 and ${max} days.`,
+    "range.tooShort": ({ days, length }) =>
+      `Those dates cover ${days === 1 ? "1 day" : `${days} days`}, but the trip lasts ${length}. ` +
+      "Widen the dates or shorten the trip.",
+
+    "picker.dialog": "Choose a date",
+    "picker.empty": "Choose a date",
+    "picker.prev": "Previous month",
+    "picker.next": "Next month",
 
     "demo.title": (year) => `Summer getaway ${year}`,
   },

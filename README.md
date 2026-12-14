@@ -49,6 +49,8 @@ Everything is computed in the browser; the backend only stores the raw marks.
 index.html          markup
 styles.css          styles
 app.js              UI, ranking and interactions
+datepicker.js       date picker in the app's style
+dates.js            date helpers
 i18n.js             Spanish and English text
 store.js            data layer: Firestore, localStorage and the in-memory demo
 firebase-config.js  Firebase web config (null = local mode)
