@@ -88,3 +88,7 @@ Then open <http://localhost:5173>. With `firebaseConfig = null` it runs fully in
 The first version (summer 2026) had the names of my friends hard-coded and stored the data in a
 free Supabase project, which was paused after a few weeks without use. Version 2 lets anyone
 create a plan with their own group, moves storage to Firestore and adds the demo plan.
+
+## License
+
+[MIT](LICENSE)
